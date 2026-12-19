@@ -170,6 +170,7 @@
             <button class="btn btn-success" style="margin-top:0; padding:18px; font-size:16px; display:flex; justify-content:center; align-items:center; gap:8px;" onclick="forzarGuardadoManual()">💾 GUARDAR TODOS LOS CAMBIOS</button>
             <button class="btn btn-outline" style="margin-top:0; padding:14px; font-size:14px; display:flex; justify-content:center; align-items:center; gap:8px;" onclick="actualizarDesdeNube()">🔄 Actualizar (traer últimos cambios)</button>
             <button class="btn btn-info" style="margin-top:0; padding:16px; font-size:15px; display:flex; justify-content:center; align-items:center; gap:8px;" onclick="exportarTodoExcel()">📊 EXPORTAR TODO A EXCEL (.xlsx)</button>
+            <div id="panel-respaldos"></div>
             <div class="menu-card" style="border-color: var(--info);" onclick="nav('page-m1')">
                 <h2 style="color: var(--info);">Módulo 1: Listas y Proveedor</h2>
                 <p>Catálogo base, ocultado y exportación a WhatsApp/PDF</p>
@@ -209,6 +210,7 @@
                 <option value="producto">🆕 Nuevo Producto</option>
                 <option value="lista">📋 Nueva Lista</option>
                 <option value="combo">🎁 Nuevo Combo / Oferta</option>
+                <option value="codigos">🔢 Códigos de barras (ver / editar)</option>
                 <option value="proveedor">📥 Actualizar Lista Proveedor (PDF)</option>
             </select>
         </div>
@@ -254,13 +256,18 @@
 
             <div id="m1-accion-combo" style="display:none;">
             <div class="section" style="background:#fff3cd; border-color:#ffe69c;">
-                <h3 class="section-title" style="color:#856404; border-bottom-color:#ffe69c;">🎁 Armar Combo / Oferta</h3>
+                <h3 class="section-title" style="color:#856404; border-bottom-color:#ffe69c;">🎁 Combos / Ofertas</h3>
+                <div id="m1-combos-existentes" style="margin-bottom:14px;"></div>
+                <h4 style="margin:10px 0 6px; color:#856404;">Armar o editar combo</h4>
+                <div id="m1-combo-edicion" style="display:none; background:#fff; border:1px solid #e67e22; border-radius:8px; padding:8px; font-size:12px; margin-bottom:8px;"></div>
                 <div class="grid-2">
                     <div><label>Nombre del Combo:</label><input type="text" id="m1-combo-nombre" placeholder="Ej: Combo Familiar"></div>
-                    <div><label>Margen (%):</label><input type="number" id="m1-combo-margen" placeholder="Ej: 40"></div>
+                    <div><label>Margen (%):</label><input type="number" id="m1-combo-margen" placeholder="Ej: 40" oninput="m1_comboRecalcular('margen')"></div>
                 </div>
-                <label>Costo de Envase ($, opcional):</label>
-                <input type="number" id="m1-combo-envase" placeholder="0.00">
+                <div class="grid-2">
+                    <div><label>Costo de Envase ($, opcional):</label><input type="number" id="m1-combo-envase" placeholder="0.00" oninput="m1_comboRecalcular('costo')"></div>
+                    <div><label>Precio final ($):</label><input type="number" id="m1-combo-precio" placeholder="se calcula solo" oninput="m1_comboRecalcular('precio')"></div>
+                </div>
 
                 <label style="margin-top:12px;">Agregar producto al combo:</label>
                 <select id="m1-combo-producto-select"></select>
@@ -271,7 +278,29 @@
 
                 <div id="m1-combo-ingredientes" style="margin-top:12px;"></div>
 
-                <button class="btn btn-accent" style="background:#e67e22; margin-top:15px;" onclick="m1_guardarCombo()">🎁 Calcular y Guardar Combo</button>
+                <button id="m1-combo-btn-guardar" class="btn btn-accent" style="background:#e67e22; margin-top:15px;" onclick="m1_guardarCombo()">🎁 Calcular y Guardar Combo</button>
+                <button id="m1-combo-btn-cancelar" class="btn btn-outline" style="display:none; margin-top:8px;" onclick="m1_cancelarEdicionCombo()">✖ Cancelar edición</button>
+            </div>
+            </div>
+
+            <div id="m1-accion-codigos" style="display:none;">
+            <div class="section" style="background:#f3eefc; border-color:#d9c9f5;">
+                <h3 class="section-title" style="color:#5b3a99; border-bottom-color:#d9c9f5;">🔢 Códigos de barras</h3>
+                <p style="font-size:11px; color:#555; margin-top:0;">Mirá y corregí el código de cada producto antes de imprimir. Si escribís 12 números, el último (verificador) se calcula solo.</p>
+                <label style="margin-top:0;">Mostrar el código de barras en las listas:</label>
+                <div id="m1-cb-listas" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
+                <input type="text" id="m1-cb-buscar" placeholder="🔎 Buscar producto..." oninput="m1_cb_renderTabla()" style="margin-top:0;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                    <select id="m1-cb-filtro" onchange="m1_cb_renderTabla()" style="flex:1; min-width:150px; margin-top:0;">
+                        <option value="">Todos los productos</option>
+                        <option value="con">Solo con código</option>
+                        <option value="sin">Solo sin código</option>
+                        <option value="prob">Solo con problemas</option>
+                    </select>
+                    <button class="btn btn-outline" style="flex:1; min-width:150px; margin-top:0;" onclick="m1_cb_generarFaltantes()">🎲 Generar los que faltan</button>
+                </div>
+                <div id="m1-cb-resumen" style="font-size:11px; color:#666; margin:8px 0;"></div>
+                <div id="m1-cb-tabla"></div>
             </div>
             </div>
 
@@ -485,9 +514,10 @@
 
 </div>
 
-<script src="modulo4-gastos.js"></script>
-<script src="modulo1-importar-precios.js"></script>
-<script src="modulo1-listas.js"></script>
+<script src="modulo4-gastos.js?v=20261210"></script>
+<script src="modulo1-importar-precios.js?v=20261210"></script>
+<script src="respaldos.js?v=20261210"></script>
+<script src="modulo1-listas.js?v=20261210"></script>
 
 <script>
     // ==========================================
@@ -652,6 +682,15 @@
     let modoCatalogo = false;
     let cloudOk = true;
     let guardadoPendiente = null;
+    // --- Sincronización segura entre dispositivos ---
+    // ultimoSync: lo último que sabemos que está en la nube, por sección (productos, listas, precios_manuales, ventas...).
+    // Al guardar solo se suben las secciones que ESTE dispositivo cambió, así un celular con datos viejos
+    // nunca pisa lo que se cambió desde la computadora. nubeCargada = false => arrancó sin conexión: no se sube nada.
+    let ultimoSync = {};
+    let nubeCargada = false;
+    let cacheArranque = {};
+    let paginaActualId = 'page-dashboard';
+    function snapshotClaves(obj) { let o = {}; for (let k in obj) o[k] = JSON.stringify(obj[k]); return o; }
 
     // Agrega productos nuevos del catálogo proveedor y prolija estructuras viejas.
     // Se corre siempre al cargar, tanto si los datos vinieron de la nube como de respaldo local.
@@ -755,21 +794,112 @@
             actualizarIndicador('⚠️ Sin conexión (guardado local)', '#e67e22');
             return;
         }
+        if (!nubeCargada) {
+            // Arrancó con datos locales viejos: NO se sube nada para no pisar la nube. Se resuelve al reconectar.
+            actualizarIndicador('⚠️ Modo local: esperando conexión (no se sube a la nube)', '#e67e22');
+            return;
+        }
         actualizarIndicador('💾 Guardando...', '#f1c40f');
         if (guardadoPendiente) clearTimeout(guardadoPendiente);
-        guardadoPendiente = setTimeout(() => {
-            DOC_REF.set(db).then(() => {
-                actualizarIndicador('☁️ Sincronizado', '#2ecc71');
-            }).catch(err => {
-                console.warn('No se pudo sincronizar con la nube:', err);
-                actualizarIndicador('⚠️ Sin conexión (guardado local)', '#e67e22');
-            });
-        }, 700);
+        guardadoPendiente = setTimeout(() => { guardadoPendiente = null; subirCambios(); }, 700);
     }
 
-    function forzarGuardadoManual() {
-        saveDB();
-        alert(usarOdoo ? "✅ Cambios guardados. Se están sincronizando con Odoo." : "✅ Cambios guardados. Se están sincronizando con la nube.");
+    // Sube YA lo que esté pendiente (por secciones). Devuelve una promesa: true = quedó todo en la nube.
+    let subidaEnCurso = Promise.resolve(true);
+    function subirCambios() {
+        if (guardadoPendiente) { clearTimeout(guardadoPendiente); guardadoPendiente = null; }
+        subidaEnCurso = subidaEnCurso.then(_subirCambios, _subirCambios);
+        return subidaEnCurso;
+    }
+    async function _subirCambios() {
+        if (!firebaseListo || !DOC_REF || !nubeCargada) return false;
+        let cambios = {}, firmas = {}, hay = false;
+        for (let k in db) {
+            let firma = JSON.stringify(db[k]);
+            if (firma !== ultimoSync[k]) { cambios[k] = JSON.parse(firma); firmas[k] = firma; hay = true; }
+        }
+        if (!hay) { actualizarIndicador('☁️ Sincronizado', '#2ecc71'); return true; }
+        try {
+            if (typeof respaldosGuardia === 'function' && !(await respaldosGuardia(cambios))) { actualizarIndicador('⛔ Guardado frenado', '#c0392b'); return false; }
+            try { await DOC_REF.update(cambios); }
+            catch (err) { if (err && err.code === 'not-found') await DOC_REF.set(db); else throw err; }
+            for (let k in firmas) ultimoSync[k] = firmas[k];
+            actualizarIndicador('☁️ Sincronizado', '#2ecc71');
+            if (typeof rsGuardarConsignacion === 'function' && ('historial_consignacion' in firmas || 'stock_consignacion' in firmas || 'clientes' in firmas || 'conteos_pendientes' in firmas)) rsGuardarConsignacion();
+            return true;
+        } catch (err) {
+            console.warn('No se pudo sincronizar con la nube:', err);
+            actualizarIndicador('⚠️ Sin conexión (guardado local)', '#e67e22');
+            return false;
+        }
+    }
+
+    // Aviso (sin pisar lo que estés escribiendo) cuando llegan datos nuevos desde otro dispositivo.
+    function mostrarAvisoNube() {
+        if (paginaActualId === 'page-dashboard') { nav('page-dashboard'); return; }
+        let av = document.getElementById('aviso-nube');
+        if (!av) {
+            av = document.createElement('div');
+            av.id = 'aviso-nube';
+            av.style.cssText = 'position:fixed; top:0; left:0; right:0; z-index:99999; background:#2980b9; color:#fff; padding:10px 14px; font-size:13px; font-weight:bold; display:flex; justify-content:space-between; align-items:center; gap:10px; box-shadow:0 2px 8px rgba(0,0,0,0.3);';
+            document.body.appendChild(av);
+        }
+        av.innerHTML = `<span>🔄 Llegaron datos nuevos desde otro dispositivo</span><span><button onclick="document.getElementById('aviso-nube').remove(); nav(paginaActualId);" style="background:#fff; color:#2980b9; border:none; border-radius:6px; padding:6px 10px; font-weight:bold;">Ver ahora</button> <button onclick="document.getElementById('aviso-nube').remove();" style="background:none; color:#fff; border:1px solid #fff; border-radius:6px; padding:6px 8px;">✕</button></span>`;
+    }
+
+    // Escucha en vivo la nube: lo que se cambie desde otro dispositivo llega solo, sección por sección.
+    let escuchaIniciada = false;
+    function iniciarEscuchaNube() {
+        if (escuchaIniciada || !firebaseListo || !DOC_REF) return;
+        escuchaIniciada = true;
+        DOC_REF.onSnapshot(snap => {
+            if (!snap.exists || snap.metadata.hasPendingWrites) return; // eco de nuestro propio guardado
+            let remoto = snap.data();
+            if (!remoto || !Array.isArray(remoto.productos)) return;
+
+            if (!nubeCargada) {
+                // Arrancamos sin conexión con datos locales. Recién ahora hay datos reales de la nube.
+                if (snap.metadata.fromCache) return;
+                let editadas = Object.keys(db).filter(k => JSON.stringify(db[k]) !== cacheArranque[k]);
+                let subirLocal = editadas.length > 0 && confirm('Se recuperó la conexión.\n\nHiciste cambios sin conexión en: ' + editadas.join(', ') + '.\n\nAceptar = SUBIR esos cambios a la nube (lo demás se actualiza desde la nube).\nCancelar = DESCARTARLOS y traer todo lo de la nube.');
+                let nuevo = {};
+                for (let k in remoto) nuevo[k] = (subirLocal && editadas.includes(k)) ? db[k] : remoto[k];
+                db = nuevo;
+                ultimoSync = snapshotClaves(remoto);
+                nubeCargada = true;
+                try { normalizarDB(); } catch(e) {}
+                localStorage.setItem('mjp3_db_cache', JSON.stringify(db));
+                if (subirLocal) saveDB(); else actualizarIndicador('☁️ Sincronizado', '#2ecc71');
+                mostrarAvisoNube();
+                return;
+            }
+
+            let hubo = false;
+            for (let k in remoto) {
+                let sr = JSON.stringify(remoto[k]);
+                if (sr === ultimoSync[k]) continue;                    // esa sección no cambió en la nube
+                if (JSON.stringify(db[k]) !== ultimoSync[k]) continue; // este dispositivo tiene un cambio sin guardar: se respeta
+                db[k] = remoto[k]; ultimoSync[k] = sr; hubo = true;
+            }
+            if (hubo) {
+                try { normalizarDB(); } catch(e) {}
+                localStorage.setItem('mjp3_db_cache', JSON.stringify(db));
+                actualizarIndicador('☁️ Sincronizado', '#2ecc71');
+                mostrarAvisoNube();
+            }
+        }, err => console.warn('Escucha de la nube interrumpida:', err));
+    }
+
+    async function forzarGuardadoManual() {
+        if (usarOdoo) {
+            saveDB();
+            alert("✅ Cambios guardados. Se están sincronizando con Odoo.");
+            return;
+        }
+        let ok = await subirCambios();
+        if (!ok) return alert("⚠️ No se pudo guardar en la nube (sin conexión o guardado frenado). Tus cambios siguen guardados en este dispositivo.");
+        if (typeof respaldoAlActualizar === 'function') await respaldoAlActualizar();
+        alert("✅ Guardado en la nube y respaldado.");
     }
 
     async function actualizarDesdeNube() {
@@ -792,14 +922,30 @@
         if (!firebaseListo || !DOC_REF) return alert("⚠️ No hay conexión con la nube ahora mismo.");
         try {
             actualizarIndicador('🔄 Actualizando...', '#f1c40f');
+            if (nubeCargada) {
+                // 1) Primero se sube lo que tengas pendiente, así nada se pierde
+                let ok = await subirCambios();
+                if (!ok) {
+                    actualizarIndicador('⚠️ Sin conexión (guardado local)', '#e67e22');
+                    return alert("⚠️ No se pudieron subir tus cambios a la nube. NO traje nada para no pisarlos. Revisá la conexión y probá de nuevo.");
+                }
+            } else if (!confirm("Esta app arrancó sin conexión. Traer lo de la nube reemplaza lo que cargaste sin conexión en este dispositivo. ¿Seguir?")) {
+                actualizarIndicador('⚠️ Modo local', '#e67e22');
+                return;
+            }
+            // 2) Se trae lo último de la nube
             let snap = await DOC_REF.get();
             if (snap.exists && snap.data() && Array.isArray(snap.data().productos)) {
                 db = snap.data();
+                ultimoSync = snapshotClaves(db);
+                nubeCargada = true;
                 normalizarDB();
                 localStorage.setItem('mjp3_db_cache', JSON.stringify(db));
+                // 3) Respaldo (últimos 4) + copia permanente de consignación
+                if (typeof respaldoAlActualizar === 'function') await respaldoAlActualizar();
                 actualizarIndicador('☁️ Sincronizado', '#2ecc71');
                 nav('page-dashboard');
-                alert("✅ Datos actualizados con lo último de la nube.");
+                alert("✅ Datos actualizados y respaldados en la nube.");
             } else {
                 actualizarIndicador('☁️ Sincronizado', '#2ecc71');
                 alert("No había datos nuevos para traer.");
@@ -841,13 +987,18 @@
             let snap = await DOC_REF.get();
             if (snap.exists && snap.data() && Array.isArray(snap.data().productos)) {
                 db = snap.data();
+                ultimoSync = snapshotClaves(db);
+                nubeCargada = true;
             } else {
                 // Primera vez: no hay nada en la nube. Buscamos algo para migrar.
                 let cache = JSON.parse(localStorage.getItem('mjp3_db_cache') || 'null');
                 db = cache || cargarLegacyLocalStorage() || emptyDB();
                 normalizarDB();
                 await DOC_REF.set(db);
+                ultimoSync = snapshotClaves(db);
+                nubeCargada = true;
                 terminarCarga(true);
+                iniciarEscuchaNube();
                 return;
             }
         } catch(e) {
@@ -859,12 +1010,14 @@
 
         try {
             normalizarDB();
+            if (!nubeCargada) cacheArranque = snapshotClaves(db);
             if (actualizados > 0 && firebaseListo) saveDB();
         } catch(e) {
             console.warn('Error normalizando datos, se muestra igual con lo que haya:', e);
         }
 
         terminarCarga(cloudOk);
+        iniciarEscuchaNube();
     }
 
     let appYaArranco = false;
@@ -876,6 +1029,7 @@
         const okTxt = usarOdoo ? '🟢 Sincronizado con Odoo' : '☁️ Sincronizado';
         actualizarIndicador(conexionOk ? okTxt : '⚠️ Modo local (sin conexión)', conexionOk ? '#2ecc71' : '#e67e22');
         nav('page-dashboard');
+        if (conexionOk) setTimeout(() => { if (typeof rsRespaldoDiario === 'function') rsRespaldoDiario(); }, 3000);
     }
 
     // Seguro: si por cualquier motivo la app no terminó de cargar a tiempo
@@ -889,8 +1043,10 @@
                 let cache = JSON.parse(localStorage.getItem('mjp3_db_cache') || 'null');
                 db = cache || cargarLegacyLocalStorage() || emptyDB();
                 normalizarDB();
+                if (!nubeCargada) cacheArranque = snapshotClaves(db);
             } catch(e) { console.warn('Error en el arranque de emergencia:', e); }
             terminarCarga(false);
+            iniciarEscuchaNube();
         }
     }, usarOdoo ? 25000 : 10000);
 
@@ -982,6 +1138,7 @@
     }
 
     function nav(pageId) {
+        paginaActualId = pageId;
         document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
         document.getElementById(pageId).classList.add('active');
         window.scrollTo(0,0);
@@ -991,9 +1148,162 @@
             document.getElementById('m1-header-edicion').style.display = 'block';
             initM1();
         }
+        if(pageId === 'page-dashboard' && typeof renderPanelRespaldos === 'function') renderPanelRespaldos();
         if(pageId === 'page-m2') initM2();
         if(pageId === 'page-m3') initM3();
         if(pageId === 'page-m4') initM4();
+    }
+
+    // % sugerido para el público en una lista (editable). Listas "Fraccionado...": 45% por defecto. 0 = sin sugerido.
+    function m1_pctSugeridoLista(lista) {
+        if (!lista) return 0;
+        if (lista.sugeridoPct !== undefined && lista.sugeridoPct !== null && !isNaN(lista.sugeridoPct)) return lista.sugeridoPct;
+        let n = (lista.nombre || '').toLowerCase();
+        return n.includes('fraccion') ? 45 : 0;
+    }
+    // ==========================================
+    // CÓDIGOS DE BARRAS (EAN-13) — solo en la lista "Fraccionado por mayor"
+    // ==========================================
+    const M1_CODIGOS_BARRAS = {"picada dulce": "0400000000015", "picada salada": "0400000000022", "mix eco banana": "0400000000039", "mix cervecero": "0400000000046", "mix premium": "0400000000053", "mix seco": "0400000000060", "granola coco y miel": "0400000000077", "almendra non pareil 4 nacional": "0400000000084", "nueces mariposa extralight": "0400000000091", "castanas de caju w4 nat vietnam": "0400000000107", "castanas de caju tostadas y saladas": "0400000000114", "pistachos tostados salados c cascara": "0400000000121", "mani tostado con sal premium": "0400000000138", "mani tostado sin sal premium": "0400000000145", "mani crocante japones": "0400000000152", "garrapinada de mani": "0400000000169", "hibiscus flor de jamaica": "0400000000176", "pasas de uva flame premium": "0400000000183", "ciruelas sin carozo grandes 88 110": "0400000000190", "datiles con carozo deglet": "0400000000206", "tomates deshidratados": "0400000000213", "almohaditas rellenas de frutilla": "0400000000220", "almohaditas rellenas de avellana": "0400000000237", "almohaditas rellenas de limon": "0400000000244", "almohaditas rellenas de chocolate": "0400000000251", "aritos frutales": "0400000000268", "mani con chocolate semi amargo": "0400000000275", "lentejas de chocolate multicolor": "0400000000282"};
+    function m1_normNombre(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+    // Código editable por producto (p.codigoBarras). Si nunca se editó, usa la tabla base.
+    function m1_codigoBarras(p) {
+        if (!p) return '';
+        if (p.codigoBarras !== undefined && p.codigoBarras !== null) return String(p.codigoBarras);
+        return M1_CODIGOS_BARRAS[m1_normNombre(p.nombre)] || '';
+    }
+    // Cada lista elige si lleva códigos (lista.conCodigos). Si nunca se eligió, solo "Fraccionado por mayor".
+    function m1_conCodigos(lista) {
+        if (!lista) return false;
+        if (lista.conCodigos !== undefined) return !!lista.conCodigos;
+        return /fraccion/i.test(lista.nombre || '');
+    }
+
+    // ---------- Pantalla para ver / editar códigos ----------
+    function m1_ean13Check(p12) {
+        let t = 0; for (let i = 0; i < 12; i++) t += parseInt(p12[i]) * (i % 2 ? 3 : 1);
+        return String((10 - t % 10) % 10);
+    }
+    function m1_cb_estado(code, pid) {
+        if (!code) return { ok: false, vacio: true, msg: 'Sin código' };
+        if (!/^\d{13}$/.test(code)) return { ok: false, msg: 'Debe tener 13 números' };
+        if (m1_ean13Check(code.slice(0, 12)) !== code[12]) return { ok: false, msg: 'Dígito verificador incorrecto (debería ser ' + m1_ean13Check(code.slice(0, 12)) + ')' };
+        if (/^(2|02)/.test(code)) return { ok: false, msg: 'Empieza con 2: los sistemas lo leen como código de balanza' };
+        let rep = db.productos.filter(x => x.id !== pid && m1_codigoBarras(x) === code);
+        if (rep.length) return { ok: false, aviso: true, msg: 'Repetido en: ' + rep.map(x => x.nombre).join(', ') };
+        return { ok: true, msg: 'Código válido' };
+    }
+    function m1_cb_render() { m1_cb_renderListas(); m1_cb_renderTabla(); }
+    function m1_cb_renderListas() {
+        let c = document.getElementById('m1-cb-listas'); if (!c) return;
+        c.innerHTML = db.listas.map(l => `<label class="chk-label" style="padding:6px 10px; font-size:12px; margin:0;"><input type="checkbox" ${m1_conCodigos(l) ? 'checked' : ''} onchange="m1_cb_toggleLista('${l.id}', this.checked)" style="width:16px; height:16px;"> ${l.nombre}</label>`).join('');
+    }
+    function m1_cb_toggleLista(lid, v) {
+        let l = db.listas.find(x => x.id === lid); if (!l) return;
+        l.conCodigos = !!v; saveDB();
+    }
+    function m1_cb_renderTabla() {
+        let cont = document.getElementById('m1-cb-tabla'); if (!cont) return;
+        let q = m1_normNombre(document.getElementById('m1-cb-buscar').value);
+        let filtro = document.getElementById('m1-cb-filtro').value;
+        let html = '', total = 0, con = 0, prob = 0;
+        db.familias.forEach(f => {
+            let filas = '';
+            db.productos.filter(p => p.familia === f).forEach(p => {
+                let code = m1_codigoBarras(p), est = m1_cb_estado(code, p.id);
+                total++; if (code) con++; if (!est.ok) prob++;
+                if (q && !m1_normNombre(p.nombre).includes(q)) return;
+                if (filtro === 'con' && !code) return;
+                if (filtro === 'sin' && code) return;
+                if (filtro === 'prob' && (est.ok || est.vacio)) return;
+                let img = est.vacio || !/^\d{13}$/.test(code) ? '' : m1_barrasImg(code);
+                let color = est.ok ? '#27ae60' : (est.vacio ? '#999' : '#c0392b');
+                filas += `<div class="card-item" style="padding:10px; margin-bottom:8px;">
+                    <b style="font-size:13px;">${p.nombre}</b>
+                    <div style="display:flex; gap:10px; align-items:center; margin-top:6px;">
+                        <input type="text" inputmode="numeric" maxlength="13" value="${code}" placeholder="13 números" onchange="m1_cb_editar('${p.id}', this.value)" style="flex:1; margin:0; font-family:monospace; font-size:14px; letter-spacing:1px;">
+                        ${img ? `<img src="${img}" style="width:100px; height:auto; border:1px solid #eee; background:#fff;">` : ''}
+                    </div>
+                    <div style="font-size:11px; margin-top:4px; color:${color};">${est.ok ? '✅' : (est.vacio ? '➖' : '⚠️')} ${est.msg}</div>
+                </div>`;
+            });
+            if (filas) html += `<div style="background:#e67e22; color:#fff; padding:6px 10px; border-radius:6px; font-size:12px; font-weight:bold; margin:12px 0 6px; text-transform:uppercase;">${f}</div>` + filas;
+        });
+        cont.innerHTML = html || '<p style="font-size:12px; color:#888;">No hay productos con ese filtro.</p>';
+        document.getElementById('m1-cb-resumen').textContent = `${con} de ${total} productos con código · ${prob} para revisar`;
+    }
+    function m1_cb_editar(pid, val) {
+        let p = db.productos.find(x => x.id === pid); if (!p) return;
+        let v = String(val || '').replace(/\D/g, '');
+        if (v === '') { p.codigoBarras = ''; saveDB(); return m1_cb_renderTabla(); }
+        if (v.length === 12) v += m1_ean13Check(v);
+        if (v.length !== 13) { alert('⚠️ El código tiene que tener 13 números (o 12 y yo calculo el último).'); return m1_cb_renderTabla(); }
+        let correcto = m1_ean13Check(v.slice(0, 12));
+        if (v[12] !== correcto) {
+            if (!confirm(`El último número (verificador) no coincide. Debería ser ${correcto}.\n\n¿Corregirlo y guardar ${v.slice(0, 12) + correcto}?`)) return m1_cb_renderTabla();
+            v = v.slice(0, 12) + correcto;
+        }
+        if (/^(2|02)/.test(v) && !confirm('⚠️ Este código empieza con 2: los sistemas de los proveedores lo leen como código de BALANZA.\n\n¿Guardarlo igual?')) return m1_cb_renderTabla();
+        p.codigoBarras = v; saveDB(); m1_cb_renderTabla();
+    }
+    function m1_cb_generarFaltantes() {
+        let sin = db.productos.filter(p => !m1_codigoBarras(p));
+        if (!sin.length) return alert('✅ Todos los productos ya tienen código.');
+        if (!confirm(`Voy a crear códigos nuevos (empiezan con 04) para ${sin.length} producto(s) que no tienen. Los que ya tienen no se tocan. ¿Seguir?`)) return;
+        let max = 0;
+        db.productos.forEach(p => { let c = m1_codigoBarras(p); if (/^04\d{11}$/.test(c)) max = Math.max(max, parseInt(c.slice(2, 12))); });
+        sin.forEach(p => { max++; let b = '04' + String(max).padStart(10, '0'); p.codigoBarras = b + m1_ean13Check(b); });
+        saveDB(); m1_cb_renderTabla();
+    }
+
+    const M1_EAN_L = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+    const M1_EAN_G = ['0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111'];
+    const M1_EAN_R = ['1110010','1100110','1101100','1000010','1011100','1001110','1010000','1000100','1001000','1110100'];
+    const M1_EAN_P = ['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+    const m1_barrasCache = {};
+    // Devuelve una imagen PNG (dataURL) del código EAN-13 con sus números abajo. Relación de aspecto fija 113:40.
+    function m1_barrasImg(code) {
+        code = String(code || '');
+        if (!/^\d{13}$/.test(code)) return '';
+        if (m1_barrasCache[code]) return m1_barrasCache[code];
+        let d = code.split('').map(Number);
+        let bits = '101';
+        for (let i = 1; i <= 6; i++) bits += (M1_EAN_P[d[0]][i - 1] === 'L' ? M1_EAN_L : M1_EAN_G)[d[i]];
+        bits += '01010';
+        for (let i = 7; i <= 12; i++) bits += M1_EAN_R[d[i]];
+        bits += '101';
+        let s = 8, W = 113, H = 40;
+        let cv = document.createElement('canvas'); cv.width = W * s; cv.height = H * s;
+        let g = cv.getContext('2d');
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, cv.width, cv.height);
+        g.fillStyle = '#000000';
+        for (let i = 0; i < 95; i++) {
+            if (bits[i] !== '1') continue;
+            let guard = (i < 3) || (i >= 45 && i < 50) || (i >= 92);
+            g.fillRect((11 + i) * s, 2 * s, s, (guard ? 33 : 28) * s);
+        }
+        g.font = 'bold ' + (8 * s) + 'px Arial, Helvetica, sans-serif'; g.textBaseline = 'alphabetic'; g.textAlign = 'center';
+        let y = 39 * s;
+        g.fillText(code[0], 5 * s, y);
+        g.fillText(code.slice(1, 7), (11 + 3 + 21) * s, y);
+        g.fillText(code.slice(7), (11 + 50 + 21) * s, y);
+        return (m1_barrasCache[code] = cv.toDataURL('image/png'));
+    }
+    function m1_barrasHtml(lista, p, ancho) {
+        if (!m1_conCodigos(lista)) return '';
+        let img = m1_barrasImg(m1_codigoBarras(p));
+        if (!img) return '';
+        return `<div style="margin-top:6px;"><img src="${img}" style="width:${ancho}px; height:auto; display:block;"></div>`;
+    }
+
+    function m1_sugeridoLista(lista, precio) {
+        let pct = m1_pctSugeridoLista(lista);
+        return (pct > 0 && precio > 0) ? redondear(precio * (1 + pct / 100)) : null;
+    }
+    function m1_editarSugeridoLista(lid, v) {
+        let lista = db.listas.find(l => l.id === lid); let n = parseFloat(v);
+        if (!lista || isNaN(n) || n < 0) return;
+        lista.sugeridoPct = n; saveDB();
     }
 
     function redondear(precio) {
@@ -1012,6 +1322,7 @@
         db.listas.forEach(l => sel.innerHTML += `<option value="${l.id}">${l.nombre} (Margen: ${l.margen}%)</option>`);
         m1_poblarSelectComboProductos();
         m1_renderIngredientesCombo();
+        m1_renderListadoCombos();
         if (typeof m1_renderListadoListas === 'function') m1_renderListadoListas();
     }
 
@@ -1049,7 +1360,8 @@
         document.getElementById('m1-prod-nombre').value = ''; document.getElementById('m1-prod-desc').value = ''; document.getElementById('m1-prod-costo').value = '';
     }
 
-    let m1_comboIngredientes = [];
+    let m1_comboIngredientes = [];   // [{productoId, cantidad, nombre}]  (el costo se calcula siempre con el costo ACTUAL del producto)
+    let m1_comboEditandoId = null;
 
     function m1_poblarSelectComboProductos() {
         let sel = document.getElementById('m1-combo-producto-select');
@@ -1073,85 +1385,235 @@
         sel.value = valorActual;
     }
 
+    // --- Cálculos de un ingrediente con el costo ACTUAL del producto ---
+    function m1_ingInfo(i) {
+        let p = db.productos.find(x => x.id === i.productoId);
+        if (!p) return { falta: true, costo: 0, texto: '', nombre: i.nombre || '(producto no encontrado)', unidad: false };
+        let c = i.cantidad || 0;
+        let costo = p.esUnidad ? (p.costo || 0) * c : ((p.costo || 0) / 1000) * c;
+        let texto = p.esUnidad ? `${c} unidad${c != 1 ? 'es' : ''} de`
+            : (c >= 1000 ? `${(c / 1000).toFixed(c % 1000 === 0 ? 0 : 2)}kg de` : `${c}g de`);
+        return { falta: false, costo: costo, texto: texto, nombre: p.nombre, unidad: !!p.esUnidad };
+    }
+    function m1_costoContenidoCombo(ings) { return ings.reduce((s, i) => s + m1_ingInfo(i).costo, 0); }
+    function m1_descripcionCombo(ings) { return ings.map(i => { let f = m1_ingInfo(i); return `${f.texto} ${f.nombre}`; }).join(' + '); }
+
+    // Combos viejos (hechos antes de guardar los componentes): se reconstruyen leyendo la descripción.
+    function m1_parsearDescripcionCombo(desc) {
+        let res = [];
+        String(desc || '').split(' + ').forEach(t => {
+            let m = t.trim().match(/^([\d.,]+)\s*(kg|g|unidades|unidad)\s+de\s+(.+)$/i);
+            if (!m) return;
+            let num = parseFloat(m[1].replace(',', '.'));
+            let u = m[2].toLowerCase();
+            let cant = u === 'kg' ? Math.round(num * 1000) : num;
+            let nombre = m[3].trim();
+            let p = db.productos.find(x => x.familia !== '🎁 Combos y Ofertas' && x.nombre.toLowerCase().trim() === nombre.toLowerCase());
+            res.push({ productoId: p ? p.id : '', cantidad: cant, nombre: nombre });
+        });
+        return res;
+    }
+
     function m1_agregarIngredienteCombo() {
         let pid = document.getElementById('m1-combo-producto-select').value;
         let cantidad = parseFloat(document.getElementById('m1-combo-cantidad').value);
         if (!pid) return alert("⚠️ Elegí un producto.");
         if (isNaN(cantidad) || cantidad <= 0) return alert("⚠️ Ingresá una cantidad válida.");
-
         let producto = db.productos.find(p => p.id === pid);
         if (!producto) return;
-
-        let costoCalculado, textoCantidad;
-        if (producto.esUnidad) {
-            costoCalculado = producto.costo * cantidad;
-            textoCantidad = `${cantidad} unidad${cantidad != 1 ? 'es' : ''} de`;
-        } else {
-            costoCalculado = (producto.costo / 1000) * cantidad;
-            textoCantidad = cantidad >= 1000 ? `${(cantidad / 1000).toFixed(cantidad % 1000 === 0 ? 0 : 2)}kg de` : `${cantidad}g de`;
-        }
-
-        m1_comboIngredientes.push({
-            productoId: pid, nombre: producto.nombre, textoCantidad: textoCantidad, costoCalculado: costoCalculado
-        });
-
+        m1_comboIngredientes.push({ productoId: pid, cantidad: cantidad, nombre: producto.nombre });
         document.getElementById('m1-combo-cantidad').value = '';
-        m1_renderIngredientesCombo();
+        m1_renderIngredientesCombo(); m1_comboRecalcular('costo');
     }
 
     function m1_quitarIngredienteCombo(idx) {
         m1_comboIngredientes.splice(idx, 1);
-        m1_renderIngredientesCombo();
+        m1_renderIngredientesCombo(); m1_comboRecalcular('costo');
+    }
+
+    function m1_cambiarCantidadIngrediente(idx, v) {
+        let n = parseFloat(v);
+        if (isNaN(n) || n <= 0) return;
+        m1_comboIngredientes[idx].cantidad = n;
+        m1_renderIngredientesCombo(); m1_comboRecalcular('costo');
     }
 
     function m1_renderIngredientesCombo() {
         let cont = document.getElementById('m1-combo-ingredientes');
+        if (!cont) return;
         if (m1_comboIngredientes.length === 0) {
             cont.innerHTML = '<p style="font-size:11px; color:#888;">Todavía no agregaste productos al combo.</p>';
             return;
         }
-        let costoTotal = m1_comboIngredientes.reduce((s, i) => s + i.costoCalculado, 0);
-        let html = m1_comboIngredientes.map((i, idx) => `
-            <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; border-radius:6px; padding:8px 10px; margin-bottom:6px; border:1px solid #eee;">
-                <span style="font-size:12px;">${i.textoCantidad} <b>${i.nombre}</b> <span style="color:#888;">($${i.costoCalculado.toFixed(0)})</span></span>
-                <button onclick="m1_quitarIngredienteCombo(${idx})" style="background:none; border:none; color:var(--danger); font-size:14px; cursor:pointer;">🗑️</button>
-            </div>
-        `).join('');
-        html += `<div style="text-align:right; font-size:12px; color:#555; margin-top:6px;">Costo del contenido: <b>$${costoTotal.toFixed(0)}</b></div>`;
+        let html = m1_comboIngredientes.map((i, idx) => {
+            let f = m1_ingInfo(i);
+            let etiqueta = f.falta ? '<span style="color:var(--danger);">⚠️ no encontrado — borralo y agregalo de nuevo</span>' : (f.unidad ? 'unidades' : 'gramos');
+            return `
+            <div style="background:#fff; border-radius:6px; padding:8px 10px; margin-bottom:6px; border:1px solid #eee;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <b style="font-size:12px;">${f.nombre}</b>
+                    <button onclick="m1_quitarIngredienteCombo(${idx})" style="background:none; border:none; color:var(--danger); font-size:14px; cursor:pointer;">🗑️</button>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; margin-top:4px; font-size:12px;">
+                    <input type="number" value="${i.cantidad}" style="width:90px; padding:6px;" onchange="m1_cambiarCantidadIngrediente(${idx}, this.value)">
+                    <span>${etiqueta}</span>
+                    <span style="margin-left:auto; color:#888;">costo hoy: $${f.costo.toFixed(0)}</span>
+                </div>
+            </div>`;
+        }).join('');
+        html += `<div id="m1-combo-resumen" style="text-align:right; font-size:12px; color:#555; margin-top:6px;"></div>`;
         cont.innerHTML = html;
+        m1_comboRecalcular('resumen');
+    }
+
+    // origen: 'costo' (cambió contenido/envase) | 'margen' | 'precio' | 'resumen' (solo repinta el resumen)
+    function m1_comboRecalcular(origen) {
+        let envase = parseFloat(document.getElementById('m1-combo-envase').value) || 0;
+        let costoTotal = m1_costoContenidoCombo(m1_comboIngredientes) + envase;
+        let inM = document.getElementById('m1-combo-margen'), inP = document.getElementById('m1-combo-precio');
+        if (origen === 'costo' || origen === 'margen') {
+            let mp = parseFloat(inM.value);
+            if (!isNaN(mp) && costoTotal > 0) inP.value = redondear(costoTotal * (1 + mp / 100));
+        } else if (origen === 'precio') {
+            let pr = parseFloat(inP.value);
+            if (!isNaN(pr) && costoTotal > 0) inM.value = ((pr / costoTotal - 1) * 100).toFixed(1);
+        }
+        let r = document.getElementById('m1-combo-resumen');
+        if (r) {
+            let pr = parseFloat(inP.value);
+            let gan = (!isNaN(pr)) ? pr - costoTotal : 0;
+            r.innerHTML = `Contenido: <b>$${m1_costoContenidoCombo(m1_comboIngredientes).toFixed(0)}</b> + envase $${envase.toFixed(0)} = costo <b>$${costoTotal.toFixed(0)}</b>` +
+                (!isNaN(pr) ? `<br>Precio $${pr} → ganancia <b>$${gan.toFixed(0)}</b>` : '');
+        }
     }
 
     function m1_guardarCombo() {
-        let nom = document.getElementById('m1-combo-nombre').value;
+        let nom = document.getElementById('m1-combo-nombre').value.trim();
         let margenPct = parseFloat(document.getElementById('m1-combo-margen').value);
         let envase = parseFloat(document.getElementById('m1-combo-envase').value) || 0;
+        let precioIn = parseFloat(document.getElementById('m1-combo-precio').value);
 
         if (!nom) return alert("⚠️ Ingresá el nombre del combo.");
         if (m1_comboIngredientes.length === 0) return alert("⚠️ Agregá al menos un producto al combo.");
-        if (isNaN(margenPct)) return alert("⚠️ Ingresá el margen (%).");
+        if (isNaN(margenPct) && isNaN(precioIn)) return alert("⚠️ Ingresá el margen (%) o el precio final.");
+        if (m1_comboIngredientes.some(i => m1_ingInfo(i).falta) && !confirm("Hay productos que ya no existen en el combo (cuentan $0). ¿Guardar igual?")) return;
 
-        let costoContenido = m1_comboIngredientes.reduce((s, i) => s + i.costoCalculado, 0);
-        let costoTotal = costoContenido + envase;
-        let margen = 1 + (margenPct / 100);
-        let precioFinal = redondear(costoTotal * margen);
-
-        let descripcionAuto = m1_comboIngredientes.map(i => `${i.textoCantidad} ${i.nombre}`).join(' + ');
+        let costoTotal = m1_costoContenidoCombo(m1_comboIngredientes) + envase;
+        let precioFinal = !isNaN(precioIn) ? precioIn : redondear(costoTotal * (1 + margenPct / 100));
+        if (isNaN(margenPct)) margenPct = costoTotal > 0 ? (precioFinal / costoTotal - 1) * 100 : 0;
+        let descripcionAuto = m1_descripcionCombo(m1_comboIngredientes);
+        let datosCombo = { ing: m1_comboIngredientes.map(i => ({ productoId: i.productoId, cantidad: i.cantidad, nombre: m1_ingInfo(i).nombre })), envase: envase, margenPct: margenPct };
 
         let fam = '🎁 Combos y Ofertas';
         if (!db.familias.includes(fam)) db.familias.unshift(fam);
-        let pId = Date.now().toString();
-        db.productos.push({ id: pId, nombre: nom, descripcion: descripcionAuto, familia: fam, costo: precioFinal, costoReal: costoTotal, esUnidad: true });
 
-        db.listas.forEach(l => { db.precios_manuales[`${l.id}_${pId}_unidad`] = precioFinal; });
+        if (m1_comboEditandoId) {
+            let p = db.productos.find(x => x.id === m1_comboEditandoId);
+            if (!p) return alert("⚠️ No encuentro el combo que estabas editando.");
+            let precioViejo = p.costo;
+            p.nombre = nom; p.descripcion = descripcionAuto; p.costo = precioFinal; p.costoReal = costoTotal; p.combo = datosCombo;
+            let cambiadas = 0, conservadas = 0;
+            db.listas.forEach(l => {
+                let k = `${l.id}_${p.id}_unidad`;
+                let actual = db.precios_manuales[k];
+                if (actual === undefined || actual === precioViejo) { db.precios_manuales[k] = precioFinal; cambiadas++; }
+                else conservadas++;
+            });
+            saveDB(); initM1(); m1_renderMatrizLista(true);
+            alert(`✅ Combo actualizado.\n\nCosto: $${costoTotal.toFixed(0)}\nPrecio: $${precioFinal}` + (precioViejo !== precioFinal ? ` (antes $${precioViejo})` : '') +
+                `\n\nListas actualizadas: ${cambiadas}` + (conservadas ? `\nListas con precio puesto a mano que NO toqué: ${conservadas}` : ''));
+        } else {
+            let pId = Date.now().toString();
+            db.productos.push({ id: pId, nombre: nom, descripcion: descripcionAuto, familia: fam, costo: precioFinal, costoReal: costoTotal, esUnidad: true, combo: datosCombo });
+            db.listas.forEach(l => { db.precios_manuales[`${l.id}_${pId}_unidad`] = precioFinal; });
+            saveDB(); initM1(); m1_renderMatrizLista(true);
+            alert(`✅ Combo creado.\n\nCosto total (contenido + envase): $${costoTotal.toFixed(0)}\nPrecio final: $${precioFinal}\n\nDescripción automática:\n${descripcionAuto}`);
+        }
+        m1_cancelarEdicionCombo();
+    }
 
-        saveDB(); initM1(); m1_renderMatrizLista(true);
-        alert(`✅ Combo creado.\n\nCosto total (contenido + envase): $${costoTotal.toFixed(0)}\nPrecio final con margen: $${precioFinal}\n\nDescripción automática:\n${descripcionAuto}`);
-
-        document.getElementById('m1-combo-nombre').value = '';
-        document.getElementById('m1-combo-margen').value = '';
-        document.getElementById('m1-combo-envase').value = '';
-        m1_comboIngredientes = [];
+    // --- Editar combos ya hechos ---
+    function m1_editarCombo(pid) {
+        let p = db.productos.find(x => x.id === pid);
+        if (!p) return;
+        m1_comboEditandoId = pid;
+        let ings, envase, margen;
+        if (p.combo && Array.isArray(p.combo.ing)) {
+            ings = p.combo.ing.map(x => ({ productoId: x.productoId, cantidad: x.cantidad, nombre: x.nombre }));
+            envase = p.combo.envase || 0; margen = p.combo.margenPct;
+        } else {
+            ings = m1_parsearDescripcionCombo(p.descripcion);
+            envase = 0;
+            let cr = p.costoReal || 0;
+            margen = cr > 0 ? ((p.costo / cr - 1) * 100) : '';
+        }
+        m1_comboIngredientes = ings;
+        document.getElementById('m1-combo-nombre').value = p.nombre;
+        document.getElementById('m1-combo-envase').value = envase || '';
+        document.getElementById('m1-combo-margen').value = (margen === '' || margen === undefined) ? '' : Number(margen).toFixed(1);
+        document.getElementById('m1-combo-precio').value = p.costo;
+        let ban = document.getElementById('m1-combo-edicion');
+        ban.style.display = 'block';
+        let aviso = (p.combo ? '' : `<br><span style="color:#c0392b;">Este combo es viejo: reconstruí los componentes desde la descripción${ings.length ? '' : ' (no pude leerlos, agregalos de nuevo)'}. Revisá cantidades y el <b>envase</b> (antes el costo guardado era $${(p.costoReal || 0).toFixed(0)}).</span>`);
+        ban.innerHTML = `✏️ Editando: <b>${p.nombre}</b> — precio actual $${p.costo}${aviso}`;
+        document.getElementById('m1-combo-btn-guardar').textContent = '💾 Guardar cambios del combo';
+        document.getElementById('m1-combo-btn-cancelar').style.display = 'block';
         m1_renderIngredientesCombo();
+        m1_mostrarAccion('combo');
+        document.getElementById('m1-accion-combo').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function m1_cancelarEdicionCombo() {
+        m1_comboEditandoId = null;
+        m1_comboIngredientes = [];
+        ['m1-combo-nombre', 'm1-combo-margen', 'm1-combo-envase', 'm1-combo-precio'].forEach(id => { let e = document.getElementById(id); if (e) e.value = ''; });
+        let ban = document.getElementById('m1-combo-edicion'); if (ban) ban.style.display = 'none';
+        let b = document.getElementById('m1-combo-btn-guardar'); if (b) b.textContent = '🎁 Calcular y Guardar Combo';
+        let c = document.getElementById('m1-combo-btn-cancelar'); if (c) c.style.display = 'none';
+        m1_renderIngredientesCombo();
+    }
+
+    function m1_renderListadoCombos() {
+        let cont = document.getElementById('m1-combos-existentes');
+        if (!cont) return;
+        let combos = db.productos.filter(p => p.familia === '🎁 Combos y Ofertas');
+        if (!combos.length) { cont.innerHTML = '<p style="font-size:11px; color:#888;">Todavía no hay combos hechos.</p>'; return; }
+        cont.innerHTML = combos.map(p => {
+            let ings = (p.combo && p.combo.ing) ? p.combo.ing : null;
+            let costoHoy = ings ? m1_costoContenidoCombo(ings) + (p.combo.envase || 0) : null;
+            let desact = (costoHoy !== null && Math.abs(costoHoy - (p.costoReal || 0)) > 0.5)
+                ? `<br><span style="color:#c0392b; font-size:11px;">⚠️ Los costos cambiaron: hoy cuesta $${costoHoy.toFixed(0)} (guardado $${(p.costoReal || 0).toFixed(0)})</span>` : '';
+            let nota = ings ? '' : `<br><span style="font-size:11px; color:#888;">Combo viejo: al editarlo se reconstruyen los componentes</span>`;
+            return `<div class="card-item" style="border-left-color:#e67e22;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <div style="font-size:12px;"><b>${p.nombre}</b> — $${p.costo}<br><span style="color:#888;">${p.descripcion || ''}</span>${desact}${nota}</div>
+                    <button onclick="m1_editarCombo('${p.id}')" style="background:var(--info); color:white; border:none; border-radius:6px; padding:8px 12px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">✏️ Editar</button>
+                </div></div>`;
+        }).join('') + `<button class="btn btn-outline" style="margin-top:6px;" onclick="m1_recalcularTodosCombos()">🔄 Actualizar costos y precios de todos los combos</button>
+            <small style="color:#888;">Recalcula con los costos de hoy, manteniendo el margen de cada combo. Solo los combos con componentes guardados (los viejos: abrilos y guardalos una vez).</small>`;
+    }
+
+    function m1_recalcularTodosCombos() {
+        let lista = [];
+        db.productos.filter(p => p.familia === '🎁 Combos y Ofertas' && p.combo && Array.isArray(p.combo.ing)).forEach(p => {
+            let costo = m1_costoContenidoCombo(p.combo.ing) + (p.combo.envase || 0);
+            let precio = redondear(costo * (1 + (p.combo.margenPct || 0) / 100));
+            if (Math.abs(costo - (p.costoReal || 0)) > 0.5 || precio !== p.costo) lista.push({ p, costo, precio });
+        });
+        if (!lista.length) return alert("Todos los combos ya están al día con los costos actuales.");
+        let det = lista.map(x => `• ${x.p.nombre}: $${x.p.costo} → $${x.precio}`).join('\n');
+        if (!confirm(`Se van a actualizar ${lista.length} combo(s):\n\n${det}\n\nSolo cambia el precio de las listas donde el combo tenía el precio automático. ¿Seguir?`)) return;
+        lista.forEach(x => {
+            let viejo = x.p.costo;
+            x.p.costoReal = x.costo; x.p.costo = x.precio;
+            x.p.descripcion = m1_descripcionCombo(x.p.combo.ing);
+            db.listas.forEach(l => {
+                let k = `${l.id}_${x.p.id}_unidad`, a = db.precios_manuales[k];
+                if (a === undefined || a === viejo) db.precios_manuales[k] = x.precio;
+            });
+        });
+        saveDB(); initM1(); m1_renderMatrizLista(true);
+        alert(`✅ ${lista.length} combo(s) actualizados.`);
     }
 
     function m1_crearLista() {
@@ -1371,6 +1833,7 @@
                     <td style="text-align:left; border-bottom:1px solid #f0f0f0; padding:12px 6px; max-width:220px;">
                         <b style="color:#2c3e50; font-size:16px;">${p.nombre}</b>
                         ${p.descripcion ? `<br><span style="font-size:12px; color:#888;"><i>${p.descripcion}</i></span>` : ''}
+                        ${m1_barrasHtml(lista, p, 150)}
                     </td>`;
                 if (isProveedor) {
                     filasHtml += `<td style="border-bottom:1px solid #f0f0f0; text-align:center;"><b style="color:#2980b9; font-size:17px;">$${p.costo}</b></td>`;
@@ -1380,14 +1843,20 @@
                         let celdaOculta = lista.celdasOcultas && lista.celdasOcultas.includes(keyCelda);
                         if (celdaOculta || ((p.esUnidad && c !== 'unidad') || (!p.esUnidad && c === 'unidad'))) {
                             filasHtml += `<td style="border-bottom:1px solid #f0f0f0; color:#ccc; text-align:center;">-</td>`;
+                            if (m1_pctSugeridoLista(lista) > 0) filasHtml += `<td style="border-bottom:1px solid #f0f0f0; color:#ccc; text-align:center;">-</td>`;
                         } else {
                             let colName = (lista.nombresCols && lista.nombresCols[c]) ? lista.nombresCols[c] : c;
                             let keyPres = `${lista.id}_${p.id}_${c}`;
                             let nombrePres = db.pres_manuales[keyPres] || colName;
                             let precioData = obtenerPrecioFinal(lista.id, p.id, c, p.costo, p.esUnidad, lista.margen);
+                            let sugL = m1_sugeridoLista(lista, precioData.final);
                             filasHtml += `<td style="border-bottom:1px solid #f0f0f0; text-align:center; padding:6px;">
                                 <div style="font-size:12px; color:#e67e22; font-weight:bold; margin-bottom:3px; text-transform:uppercase;">${nombrePres}</div>
                                 <div style="font-size:18px; font-weight:900; color:#2c3e50;">$${precioData.final}</div>
+                            </td>`;
+                            if (m1_pctSugeridoLista(lista) > 0) filasHtml += `<td style="border-bottom:1px solid #f0f0f0; text-align:center; padding:6px; background:#f0faf4;">
+                                <div style="font-size:11px; color:#006b3c; font-weight:bold; margin-bottom:3px; text-transform:uppercase;">Sug. ${m1_pctSugeridoLista(lista)}%</div>
+                                <div style="font-size:18px; font-weight:900; color:#006b3c;">${sugL ? '$' + sugL : '-'}</div>
                             </td>`;
                         }
                     });
@@ -1503,6 +1972,7 @@
                         <td style="text-align:left; border-bottom:1px solid #f0f0f0; padding:12px 5px; max-width:150px;">
                             <b style="color:var(--dark); font-size:14px;">${p.nombre}</b>
                             ${p.descripcion ? `<br><span style="font-size:11px; color:#888;"><i>${p.descripcion}</i></span>` : ''}
+                            ${m1_barrasHtml(lista, p, 130)}
                         </td>`;
 
                     if (isProveedor) {
@@ -1514,15 +1984,21 @@
 
                             if (celdaOculta || ((p.esUnidad && c !== 'unidad') || (!p.esUnidad && c === 'unidad'))) {
                                 innerHtml += `<td style="border-bottom:1px solid #f0f0f0; color:#ccc; text-align:center;">-</td>`;
+                                if (m1_pctSugeridoLista(lista) > 0) innerHtml += `<td style="border-bottom:1px solid #f0f0f0; color:#ccc; text-align:center;">-</td>`;
                             } else {
                                 let colName = (lista.nombresCols && lista.nombresCols[c]) ? lista.nombresCols[c] : c;
                                 let keyPres = `${lista.id}_${p.id}_${c}`;
                                 let nombrePres = db.pres_manuales[keyPres] || colName;
                                 let precioData = obtenerPrecioFinal(lista.id, p.id, c, p.costo, p.esUnidad, lista.margen);
+                                let sugL = m1_sugeridoLista(lista, precioData.final);
 
                                 innerHtml += `<td style="border-bottom:1px solid #f0f0f0; text-align:center; padding: 5px;">
                                     <div style="font-size:11px; color:var(--accent); font-weight:bold; margin-bottom:3px; text-transform:uppercase;">${nombrePres}</div>
                                     <div style="font-size:16px; font-weight:900; color:var(--dark);">$${precioData.final}</div>
+                                </td>`;
+                                if (m1_pctSugeridoLista(lista) > 0) innerHtml += `<td style="border-bottom:1px solid #f0f0f0; text-align:center; padding: 5px; background:#f0faf4;">
+                                    <div style="font-size:10px; color:#006b3c; font-weight:bold; margin-bottom:3px; text-transform:uppercase;">Sug. ${m1_pctSugeridoLista(lista)}%</div>
+                                    <div style="font-size:16px; font-weight:900; color:#006b3c;">${sugL ? '$' + sugL : '-'}</div>
                                 </td>`;
                             }
                         });
@@ -1592,6 +2068,10 @@
                 <div style="display:flex; align-items:center; gap:8px;">
                     <b style="font-size:12px; color:var(--primary);">Margen Global (%):</b>
                     <input type="number" id="m1-edit-margen" value="${lista.margen}" onchange="m1_editarMargenLista('${lista.id}', this.value)" style="width:70px; padding:6px; margin:0; font-size:13px; text-align:center;">
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <b style="font-size:12px; color:#006b3c;">Sugerido público (%):</b>
+                    <input type="number" value="${m1_pctSugeridoLista(lista)}" onchange="m1_editarSugeridoLista('${lista.id}', this.value)" style="width:70px; padding:6px; margin:0; font-size:13px; text-align:center;" title="0 = no mostrar precio sugerido">
                 </div>
                 <label class="chk-label" style="margin:0; padding:6px 10px; font-size:11px;"><input type="checkbox" id="m1-mostrar-ocultos" onchange="m1_renderMatrizLista(true)" ${isChecked}> Mostrar Ocultados (➕)</label>
                 ${checkColsHtml}
@@ -1791,7 +2271,8 @@
                             <button onclick="event.stopPropagation(); m2_editarFechaVisita('${c.id}')" style="background:none; border:none; color:var(--info); font-size:12px; padding:0; margin-left:6px; cursor:pointer;">✏️</button>
                         </div>
                         <div style="text-align:right; cursor:pointer;" onclick="m2_abrirDetalleCliente('${c.id}')">
-                            ${c.deuda > 0 ? `<span style="font-size:12px; color:var(--danger); font-weight:bold;">Debe $${c.deuda}</span><br>` : ''}
+                            ${c.deuda > 0 ? `<span style="font-size:12px; color:var(--danger); font-weight:bold;">Debe $${c.deuda}</span><br>
+                            <button onclick="event.stopPropagation(); m2_avisoDeuda('${c.id}')" style="background:#25d366; color:#fff; border:none; border-radius:6px; padding:5px 9px; font-size:11px; font-weight:bold; cursor:pointer; margin:3px 0;">💬 Aviso de deuda</button><br>` : ''}
                             <span style="font-size:11px; color:var(--info);">Abrir →</span>
                         </div>
                     </div>
@@ -1799,6 +2280,36 @@
             });
         });
         cont.innerHTML = html;
+    }
+
+    // Arma el número para wa.me (Argentina): deja solo dígitos y agrega 549 si hace falta.
+    function m2_telefonoWA(t) {
+        let d = String(t || '').replace(/\D/g, '');
+        if (!d) return '';
+        d = d.replace(/^00/, '');
+        if (d.startsWith('549')) return d;
+        if (d.startsWith('54')) return '549' + d.slice(2);
+        d = d.replace(/^0/, '');
+        d = d.replace(/^(\d{2,4})15(\d{6,8})$/, '$1$2'); // saca el 15 (ej: 11 15 3898 8346)
+        return '549' + d;
+    }
+
+    // Aviso de deuda amable por WhatsApp. Se abre el chat con el mensaje armado (se puede editar antes de enviar).
+    function m2_avisoDeuda(cid) {
+        let c = db.clientes.find(x => x.id === cid);
+        if (!c) return;
+        let deuda = parseFloat(c.deuda) || 0;
+        if (deuda <= 0) return alert("🎉 " + c.nombre + " no tiene deuda pendiente.");
+        let ultVisita = c.ultimaVisita ? ` (última visita: ${c.ultimaVisita})` : '';
+        let texto = `Hola ${c.nombre}! 👋 ¿Cómo andan? Les escribimos de marJav 🌰\n\n` +
+            `Pasamos a recordarles, con mucho cariño, que nos quedó un saldo pendiente de la consignación${ultVisita}:\n\n` +
+            `💰 *Saldo a abonar: $${deuda.toLocaleString('es-AR')}*\n\n` +
+            `Pueden pasarlo por transferencia o lo coordinamos en la próxima visita, como les quede más cómodo. ` +
+            `Si ya lo abonaron o algo no les cierra, avísennos y lo revisamos juntos 🙌\n\n` +
+            `¡Muchas gracias por todo y un abrazo!\nEquipo marJav 🌰`;
+        let tel = m2_telefonoWA(c.telefono);
+        if (!tel && !confirm(c.nombre + " no tiene teléfono cargado. ¿Abrir WhatsApp igual para elegir el contacto a mano?")) return;
+        window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`, '_blank');
     }
 
     function m2_abrirDetalleCliente(cid) {
@@ -1948,7 +2459,7 @@
         <div style="background:#fff; padding:10px; border-radius:12px; border:1px solid #eee; box-shadow: 0 2px 5px rgba(0,0,0,0.05); animation: fadeIn 0.2s;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #eee; padding-bottom:10px; margin-bottom:10px;">
                 <h4 style="margin:0; color:var(--primary);">Local: ${c.nombre}</h4>
-                <span style="font-size:11px; color:#666;">Deuda Ant: <b>$${c.deuda}</b></span>
+                <span style="font-size:11px; color:#666; text-align:right;">Deuda Ant: <b>$${c.deuda}</b>${c.deuda > 0 ? `<br><button onclick="m2_avisoDeuda('${cid}')" style="background:#25d366; color:#fff; border:none; border-radius:6px; padding:6px 10px; font-size:11px; font-weight:bold; cursor:pointer; margin-top:4px;">💬 Aviso de deuda</button>` : ''}</span>
             </div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:8px; font-size:11px; color:#888;">
@@ -2648,9 +3159,14 @@
         let ajuste = parseFloat(document.getElementById('m3-ajuste').value) || 0;
         let totalFinal = parseFloat(document.getElementById('m3-total').innerText) || 0;
 
+        // Lista usada (para clasificar la venta en Finanzas)
+        let listaSelId = document.getElementById('m3-lista-select').value;
+        let listaSel = listaSelId ? db.listas.find(l => l.id === listaSelId) : null;
+
         if (m3_editandoVentaId) {
             let existente = db.ventas.find(v => v.id === m3_editandoVentaId);
             if (existente) {
+                if (listaSel) { existente.listaId = listaSel.id; existente.listaNombre = listaSel.nombre; }
                 existente.fecha = f;
                 existente.cliente = c;
                 existente.items = carrito_venta;
@@ -2665,7 +3181,8 @@
         } else {
             let remito = {
                 id: Date.now().toString(), fecha: f, cliente: c, items: carrito_venta,
-                subtotal: subtotal, ajuste: ajuste, total: totalFinal, estado: 'Preparación', pago: 'Pendiente'
+                subtotal: subtotal, ajuste: ajuste, total: totalFinal, estado: 'Preparación', pago: 'Pendiente',
+                listaId: listaSel ? listaSel.id : null, listaNombre: listaSel ? listaSel.nombre : null
             };
             db.ventas.unshift(remito);
             saveDB(); carrito_venta = []; m3_renderCarrito(); document.getElementById('m3-cliente').value='';
@@ -3416,10 +3933,16 @@
         doc.setFont("helvetica", "normal");
         doc.text(`Actualizada al: ${fechaHoy}`, doc.internal.pageSize.getWidth() / 2, 25, { align: "center" });
 
+        let conCod = !isProveedor && m1_conCodigos(lista);
         let headers = ['PRODUCTO'];
+        if (conCod) headers.push('CÓDIGO DE BARRAS');
         if(isProveedor) headers.push('COSTO BASE');
         else {
-            lista.columnas.forEach(c => headers.push(((lista.nombresCols && lista.nombresCols[c]) ? lista.nombresCols[c] : c).toUpperCase()));
+            lista.columnas.forEach(c => {
+                let nomC = ((lista.nombresCols && lista.nombresCols[c]) ? lista.nombresCols[c] : c).toUpperCase();
+                headers.push(nomC);
+                if (m1_pctSugeridoLista(lista) > 0) headers.push(`SUG. ${m1_pctSugeridoLista(lista)}%\n${nomC}`);
+            });
         }
 
         let bodyData = [];
@@ -3434,13 +3957,19 @@
                     if (p.descripcion && p.descripcion.trim() !== "") nombreDisplay += `\n(${p.descripcion})`;
 
                     let row = [nombreDisplay];
+                    if (conCod) row.push({ content: '', code: m1_codigoBarras(p) });
                     if(isProveedor) row.push(`$${p.costo}`);
                     else {
                         lista.columnas.forEach(c => {
                             let keyCelda = `${p.id}_${c}`;
-                            if (lista.celdasOcultas && lista.celdasOcultas.includes(keyCelda)) row.push('-');
-                            else if ((p.esUnidad && c !== 'unidad') || (!p.esUnidad && c === 'unidad')) row.push('-');
-                            else row.push(`$${obtenerPrecioFinal(lista.id, p.id, c, p.costo, p.esUnidad, lista.margen).final}`);
+                            let conSug = m1_pctSugeridoLista(lista) > 0;
+                            if (lista.celdasOcultas && lista.celdasOcultas.includes(keyCelda)) { row.push('-'); if (conSug) row.push('-'); }
+                            else if ((p.esUnidad && c !== 'unidad') || (!p.esUnidad && c === 'unidad')) { row.push('-'); if (conSug) row.push('-'); }
+                            else {
+                                let pf = obtenerPrecioFinal(lista.id, p.id, c, p.costo, p.esUnidad, lista.margen).final;
+                                row.push(`$${pf}`);
+                                if (conSug) { let sg = m1_sugeridoLista(lista, pf); row.push(sg ? `$${sg}` : '-'); }
+                            }
                         });
                     }
                     famRows.push(row);
@@ -3464,10 +3993,28 @@
             theme: 'striped',
             styles: { fontSize: 8.5, cellPadding: 1.5, valign: 'middle' },
             headStyles: { fillColor: [52, 73, 94], textColor: [255, 255, 255], halign: 'center', fontSize: 9 },
-            columnStyles: { 0: { cellWidth: 85, fontStyle: 'bold' } },
+            columnStyles: conCod
+                ? { 0: { cellWidth: 52, fontStyle: 'bold' }, 1: { cellWidth: 36 } }
+                : { 0: { cellWidth: (!isProveedor && m1_pctSugeridoLista(lista) > 0) ? 60 : 85, fontStyle: 'bold' } },
             didParseCell: function(data) {
+                if (data.section === 'body' && data.row.raw.length > 1 && conCod && data.column.index === 1) {
+                    data.cell.styles.minCellHeight = 14.5;
+                }
                 if (data.section === 'body' && data.column.index > 0 && data.row.raw.length > 1) {
                     data.cell.styles.halign = 'center';
+                    // columnas de sugerido en verde (alternan con las de precio)
+                    if (!isProveedor && m1_pctSugeridoLista(lista) > 0 && (data.column.index - (conCod ? 1 : 0)) % 2 === 0 && data.column.index > (conCod ? 1 : 0)) {
+                        data.cell.styles.textColor = [0, 107, 60]; data.cell.styles.fontStyle = 'bold';
+                    }
+                }
+            },
+            didDrawCell: function(data) {
+                if (conCod && data.section === 'body' && data.column.index === 1 && data.cell.raw && data.cell.raw.code) {
+                    let img = m1_barrasImg(data.cell.raw.code);
+                    if (img) {
+                        let w = Math.min(data.cell.width - 2, 34), h = w * 40 / 113;
+                        doc.addImage(img, 'PNG', data.cell.x + (data.cell.width - w) / 2, data.cell.y + (data.cell.height - h) / 2, w, h);
+                    }
                 }
             },
             didDrawPage: function (data) {
