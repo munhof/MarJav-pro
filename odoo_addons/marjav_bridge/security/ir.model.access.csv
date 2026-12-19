@@ -1,0 +1,12 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_migration_batch_admin,Migration batch admin,model_marjav_migration_batch,base.group_system,1,1,1,0
+access_migration_line_admin,Migration line admin,model_marjav_migration_line,base.group_system,1,1,1,0
+access_marjav_pricelist_user,MarJav pricelist user,model_marjav_pricelist,base.group_user,1,1,1,1
+access_marjav_manual_price_user,MarJav manual price user,model_marjav_manual_price,base.group_user,1,1,1,1
+access_marjav_manual_pres_user,MarJav manual pres user,model_marjav_manual_pres,base.group_user,1,1,1,1
+access_marjav_consignment_stock_user,MarJav consignment stock user,model_marjav_consignment_stock,base.group_user,1,1,1,1
+access_marjav_consignment_pending_user,MarJav consignment pending user,model_marjav_consignment_pending,base.group_user,1,1,1,1
+access_marjav_sale_user,MarJav sale user,model_marjav_sale,base.group_user,1,1,1,1
+access_marjav_consignment_history_user,MarJav consignment history user,model_marjav_consignment_history,base.group_user,1,1,1,1
+access_marjav_expense_user,MarJav expense user,model_marjav_expense,base.group_user,1,1,1,1
+access_marjav_ledger_config_user,MarJav ledger config user,model_marjav_ledger_config,base.group_user,1,1,1,0

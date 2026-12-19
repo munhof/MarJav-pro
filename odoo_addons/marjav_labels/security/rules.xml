@@ -1,0 +1,6 @@
+<odoo>
+    <record id="label_company" model="ir.rule"><field name="name">Etiquetas por empresa</field><field name="model_id" ref="model_marjav_label_batch"/><field name="domain_force">[('company_id','in',company_ids)]</field></record>
+    <record id="label_line_company" model="ir.rule"><field name="name">Líneas por empresa</field><field name="model_id" ref="model_marjav_label_line"/><field name="domain_force">[('company_id','in',company_ids)]</field></record>
+    <record id="import_company" model="ir.rule"><field name="name">Archivos por empresa</field><field name="model_id" ref="model_marjav_barcode_import"/><field name="domain_force">[('company_id','in',company_ids)]</field></record>
+    <record id="import_line_company" model="ir.rule"><field name="name">Asociaciones por empresa</field><field name="model_id" ref="model_marjav_barcode_import_line"/><field name="domain_force">[('company_id','in',company_ids)]</field></record>
+</odoo>

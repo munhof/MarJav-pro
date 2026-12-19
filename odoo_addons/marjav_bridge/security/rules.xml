@@ -1,0 +1,57 @@
+<odoo>
+    <record id="migration_batch_company" model="ir.rule">
+        <field name="name">Respaldos de empresas autorizadas</field>
+        <field name="model_id" ref="model_marjav_migration_batch"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="migration_line_company" model="ir.rule">
+        <field name="name">Maestros de empresas autorizadas</field>
+        <field name="model_id" ref="model_marjav_migration_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="marjav_pricelist_company" model="ir.rule">
+        <field name="name">Listas MarJav por empresa</field>
+        <field name="model_id" ref="model_marjav_pricelist"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="marjav_manual_price_company" model="ir.rule">
+        <field name="name">Precios manuales MarJav por empresa</field>
+        <field name="model_id" ref="model_marjav_manual_price"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="marjav_manual_pres_company" model="ir.rule">
+        <field name="name">Presentaciones manuales MarJav por empresa</field>
+        <field name="model_id" ref="model_marjav_manual_pres"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="marjav_consignment_stock_company" model="ir.rule">
+        <field name="name">Stock consignado MarJav por empresa</field>
+        <field name="model_id" ref="model_marjav_consignment_stock"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="marjav_consignment_pending_company" model="ir.rule">
+        <field name="name">Conteos pendientes MarJav por empresa</field>
+        <field name="model_id" ref="model_marjav_consignment_pending"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="marjav_sale_company" model="ir.rule">
+        <field name="name">Ventas MarJav por empresa</field>
+        <field name="model_id" ref="model_marjav_sale"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="marjav_consignment_history_company" model="ir.rule">
+        <field name="name">Historial consignación MarJav por empresa</field>
+        <field name="model_id" ref="model_marjav_consignment_history"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="marjav_expense_company" model="ir.rule">
+        <field name="name">Movimientos financieros MarJav por empresa</field>
+        <field name="model_id" ref="model_marjav_expense"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="marjav_ledger_config_company" model="ir.rule">
+        <field name="name">Configuración caja MarJav por empresa</field>
+        <field name="model_id" ref="model_marjav_ledger_config"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

@@ -1,0 +1,13 @@
+[Unit]
+Description=MarJav NIIMBOT B1 Bluetooth Linux
+
+[Service]
+Type=simple
+WorkingDirectory=@REPO@/tools/niimbot_local
+ExecStart="@PYTHON@" "@REPO@/tools/niimbot_local/bridge.py" --odoo @ODOO_URL@
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=default.target

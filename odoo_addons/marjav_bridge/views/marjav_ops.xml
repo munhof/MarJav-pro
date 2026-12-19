@@ -1,0 +1,122 @@
+<odoo>
+    <record id="marjav_sale_list" model="ir.ui.view">
+        <field name="name">marjav.sale.list</field>
+        <field name="model">marjav.sale</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false" default_order="id desc">
+                <field name="fecha"/>
+                <field name="cliente_nombre" string="Cliente"/>
+                <field name="estado"/>
+                <field name="subtotal"/>
+                <field name="ajuste"/>
+                <field name="total"/>
+                <field name="pago"/>
+                <field name="medio_pago" string="Medio de pago"/>
+                <field name="odoo_order_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="marjav_sale_form" model="ir.ui.view">
+        <field name="name">marjav.sale.form</field>
+        <field name="model">marjav.sale</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="legacy_id" string="ID"/>
+                            <field name="fecha"/>
+                            <field name="cliente_nombre" string="Cliente"/>
+                            <field name="partner_id"/>
+                            <field name="estado"/>
+                        </group>
+                        <group>
+                            <field name="subtotal"/>
+                            <field name="ajuste"/>
+                            <field name="total"/>
+                            <field name="pago"/>
+                            <field name="medio_pago" string="Medio de pago"/>
+                            <field name="odoo_order_id"/>
+                        </group>
+                    </group>
+                    <group string="Detalle de ítems">
+                        <field name="items_json" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="marjav_consignment_history_list" model="ir.ui.view">
+        <field name="name">marjav.consignment.history.list</field>
+        <field name="model">marjav.consignment.history</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false" default_order="id desc">
+                <field name="fecha"/>
+                <field name="partner_id" string="Comercio"/>
+                <field name="tipo"/>
+                <field name="vendido_total" string="Vendido"/>
+                <field name="cobrado"/>
+                <field name="debe_generado" string="Saldo generado"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="marjav_consignment_stock_list" model="ir.ui.view">
+        <field name="name">marjav.consignment.stock.list</field>
+        <field name="model">marjav.consignment.stock</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false">
+                <field name="partner_id" string="Comercio"/>
+                <field name="product_id" string="Producto"/>
+                <field name="quantity" string="Cantidad"/>
+                <field name="pv" string="Precio venta"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="marjav_expense_list" model="ir.ui.view">
+        <field name="name">marjav.expense.list</field>
+        <field name="model">marjav.expense</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false" default_order="id desc">
+                <field name="fecha"/>
+                <field name="tipo"/>
+                <field name="categoria"/>
+                <field name="descripcion"/>
+                <field name="monto"/>
+                <field name="medio_pago" string="Medio de pago"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="marjav_sale_action" model="ir.actions.act_window">
+        <field name="name">Ventas (solo lectura)</field>
+        <field name="res_model">marjav.sale</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="marjav_consignment_history_action" model="ir.actions.act_window">
+        <field name="name">Historial de consignación</field>
+        <field name="res_model">marjav.consignment.history</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="marjav_consignment_stock_action" model="ir.actions.act_window">
+        <field name="name">Stock consignado</field>
+        <field name="res_model">marjav.consignment.stock</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="marjav_expense_action" model="ir.actions.act_window">
+        <field name="name">Movimientos y gastos</field>
+        <field name="res_model">marjav.expense</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <menuitem id="menu_marjav_sales" name="Ventas" parent="menu_root" action="marjav_sale_action" sequence="20" groups="base.group_user"/>
+    <menuitem id="menu_marjav_consignment_stock" name="Stock consignado" parent="menu_root" action="marjav_consignment_stock_action" sequence="30" groups="base.group_user"/>
+    <menuitem id="menu_marjav_consignment_history" name="Historial consignación" parent="menu_root" action="marjav_consignment_history_action" sequence="40" groups="base.group_user"/>
+    <menuitem id="menu_marjav_expenses" name="Movimientos y gastos" parent="menu_root" action="marjav_expense_action" sequence="50" groups="base.group_user"/>
+</odoo>
