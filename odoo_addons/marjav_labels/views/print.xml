@@ -1,0 +1,34 @@
+<odoo>
+    <template id="print_page" name="Imprimir etiquetas NIIMBOT">
+        <t t-call="web.layout">
+            <div id="marjav-print" t-att-data-job="batch.id" style="max-width:1000px;margin:24px auto;padding:16px;font-family:sans-serif;">
+                <h1><t t-esc="batch.name"/></h1>
+                <p t-if="batch.snapshot['layout'].get('design',{}).get('template') == 'reference'">NIIMBOT B1 · rollo 50 × 20 mm · logo y nombre → vencimiento → EAN-13. Se conserva la fecha de cada producto.</p>
+                <p t-elif="batch.snapshot['layout'].get('design')">NIIMBOT B1 · rollo 50 × 20 mm · logo → fecha de impresión/embolsado → código de barras. Fecha: <t t-esc="batch.snapshot['layout']['design']['date']"/>.</p>
+                <p t-else="">NIIMBOT B1 · rollo 50 × 20 mm · nombre, código y número legible.</p>
+                <p id="job-summary"/>
+                <p>La vista previa está ampliada. El envío usa imágenes de 384 × 160 puntos a 203 dpi. La lectura del código se comprueba físicamente.</p>
+                <section style="padding:16px;border:1px solid #aaa;margin:16px 0;">
+                    <h2>Bluetooth de la PC · control desde Odoo</h2>
+                    <p>Python local en la PC abre el canal serie de la B1. Conectar solo consulta el modelo; no imprime.</p>
+                    <p id="local-help">Usá esta pantalla del servicio Odoo del celular. La PC de impresión debe estar encendida y con su enlace de impresión activo.</p>
+                    <select id="local-device" aria-label="NIIMBOT registrada"/>
+                    <button id="local-connect" type="button" disabled="disabled">Conectar B1 en la PC</button>
+                    <button id="local-disconnect" type="button" disabled="disabled">Desconectar</button>
+                    <button id="local-print" type="button" disabled="disabled">Imprimir todo desde Odoo</button>
+                    <p id="local-status" role="status" aria-live="polite"/>
+                </section>
+                <p id="connection-help">Alternativa BLE del navegador: requiere un modelo/transporte BLE compatible y Chrome/Edge en HTTPS o localhost. La conexión Bluetooth serie de Linux se gestiona desde Python, no desde este botón.</p>
+                <input id="csrf" type="hidden" t-att-value="request.csrf_token()"/>
+                <button id="print" type="button" style="padding:12px;margin:8px 8px 8px 0;">Conectar B1 por BLE e imprimir todo</button>
+                <a t-att-href="'/marjav/labels/%s/download' % batch.id" style="padding:12px;">Descargar PNG de todas las filas (ZIP)</a>
+                <p id="print-status" role="status" aria-live="polite"/>
+                <div id="preview" style="display:flex;flex-wrap:wrap;gap:16px;"/>
+                <p id="more-rows"/>
+                <p>Una desconexión puede dejar un resultado desconocido. No se reenvía automáticamente; comprobá las etiquetas antes de crear una reimpresión desde Odoo.</p>
+            </div>
+            <script src="/marjav_labels/static/vendor/niimbot.js"/>
+            <script src="/marjav_labels/static/print.js?v=19.0.1.3.0"/>
+        </t>
+    </template>
+</odoo>

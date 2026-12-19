@@ -1,0 +1,4 @@
+# Versiones del entorno Linux verificado con Python 3.14.
+# El SDK MIT esta incluido en vendor; no instalar niimprint desde PyPI.
+Pillow==13.0.0
+pyserial==3.5

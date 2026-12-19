@@ -603,16 +603,21 @@
 
     let firebaseListo = false;
     let fs, DOC_REF;
-    try {
-        firebase.initializeApp(firebaseConfig);
-        fs = firebase.firestore();
-        try { fs.enablePersistence({ synchronizeTabs: true }); } catch(e) { /* ok si ya estaba habilitado */ }
-        // Todo el negocio guarda sus datos en UN solo documento en la nube.
-        // Si en el futuro querés separar por vendedor, cambiá 'principal' por otro nombre.
-        DOC_REF = fs.collection('marjavpro').doc('principal');
-        firebaseListo = true;
-    } catch(e) {
-        console.warn('No se pudo inicializar Firebase:', e);
+    const usarOdoo = window.location.pathname.startsWith('/marjav/app') || new URLSearchParams(window.location.search).get('backend') === 'odoo';
+    let odooCsrfToken = '';
+
+    if (!usarOdoo) {
+        try {
+            firebase.initializeApp(firebaseConfig);
+            fs = firebase.firestore();
+            try { fs.enablePersistence({ synchronizeTabs: true }); } catch(e) { /* ok si ya estaba habilitado */ }
+            // Todo el negocio guarda sus datos en UN solo documento en la nube.
+            // Si en el futuro querés separar por vendedor, cambiá 'principal' por otro nombre.
+            DOC_REF = fs.collection('marjavpro').doc('principal');
+            firebaseListo = true;
+        } catch(e) {
+            console.warn('No se pudo inicializar Firebase:', e);
+        }
     }
 
     function emptyDB() {
@@ -698,9 +703,54 @@
         if (el) { el.innerText = texto; el.style.color = color; }
     }
 
+    async function odooFetchState() {
+        const resp = await fetch('/marjav/api/state', { credentials: 'same-origin', cache: 'no-store' });
+        if (resp.status === 401 || (resp.redirected && resp.url.includes('/web/login'))) {
+            window.location.href = '/web/login?redirect=' + encodeURIComponent(window.location.pathname);
+            throw new Error('Sesión expirada');
+        }
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        if (!data || !data.ok || !data.state) throw new Error('Respuesta inválida de Odoo');
+        odooCsrfToken = data.csrf_token || '';
+        return data.state;
+    }
+
+    async function odooSaveState(stateObj) {
+        const resp = await fetch('/marjav/api/state', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': odooCsrfToken
+            },
+            body: JSON.stringify({ state: stateObj })
+        });
+        if (resp.status === 401 || (resp.redirected && resp.url.includes('/web/login'))) {
+            window.location.href = '/web/login?redirect=' + encodeURIComponent(window.location.pathname);
+            throw new Error('Sesión expirada');
+        }
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        if (!data || !data.ok) throw new Error((data && data.error) || 'Error al guardar en Odoo');
+    }
+
     function saveDB() {
         // Respaldo local inmediato por si se corta internet
         localStorage.setItem('mjp3_db_cache', JSON.stringify(db));
+        if (usarOdoo) {
+            actualizarIndicador('💾 Guardando en Odoo...', '#f1c40f');
+            if (guardadoPendiente) clearTimeout(guardadoPendiente);
+            guardadoPendiente = setTimeout(() => {
+                odooSaveState(db).then(() => {
+                    actualizarIndicador('🟢 Sincronizado con Odoo', '#2ecc71');
+                }).catch(err => {
+                    console.warn('No se pudo sincronizar con Odoo:', err);
+                    actualizarIndicador('⚠️ Sin conexión Odoo (guardado local)', '#e67e22');
+                });
+            }, 700);
+            return;
+        }
         if (!firebaseListo || !DOC_REF) {
             actualizarIndicador('⚠️ Sin conexión (guardado local)', '#e67e22');
             return;
@@ -719,10 +769,26 @@
 
     function forzarGuardadoManual() {
         saveDB();
-        alert("✅ Cambios guardados. Se están sincronizando con la nube.");
+        alert(usarOdoo ? "✅ Cambios guardados. Se están sincronizando con Odoo." : "✅ Cambios guardados. Se están sincronizando con la nube.");
     }
 
     async function actualizarDesdeNube() {
+        if (usarOdoo) {
+            try {
+                actualizarIndicador('🔄 Actualizando desde Odoo...', '#f1c40f');
+                const state = await odooFetchState();
+                db = state;
+                normalizarDB();
+                localStorage.setItem('mjp3_db_cache', JSON.stringify(db));
+                actualizarIndicador('🟢 Sincronizado con Odoo', '#2ecc71');
+                nav('page-dashboard');
+                alert("✅ Datos actualizados desde Odoo.");
+            } catch (e) {
+                actualizarIndicador('⚠️ Sin conexión Odoo', '#e67e22');
+                alert("⚠️ No se pudo actualizar desde Odoo: " + e.message);
+            }
+            return;
+        }
         if (!firebaseListo || !DOC_REF) return alert("⚠️ No hay conexión con la nube ahora mismo.");
         try {
             actualizarIndicador('🔄 Actualizando...', '#f1c40f');
@@ -745,6 +811,31 @@
     }
 
     async function iniciarApp() {
+        if (usarOdoo) {
+            try {
+                db = await odooFetchState();
+                cloudOk = true;
+            } catch (e) {
+                console.warn('Sin conexión inicial con Odoo, usando datos locales:', e);
+                cloudOk = false;
+                let cache = JSON.parse(localStorage.getItem('mjp3_db_cache') || 'null');
+                db = cache || emptyDB();
+            }
+            try {
+                normalizarDB();
+                if (cloudOk) localStorage.setItem('mjp3_db_cache', JSON.stringify(db));
+                if (actualizados > 0 && cloudOk) saveDB();
+            } catch (e) {
+                console.warn('Error normalizando datos:', e);
+            }
+            if (appYaArranco && cloudOk) {
+                actualizarIndicador('🟢 Sincronizado con Odoo', '#2ecc71');
+                nav('page-dashboard');
+                return;
+            }
+            terminarCarga(cloudOk);
+            return;
+        }
         try {
             if (!firebaseListo) throw new Error('Firebase no se pudo inicializar');
             let snap = await DOC_REF.get();
@@ -782,11 +873,12 @@
         appYaArranco = true;
         let overlay = document.getElementById('loading-overlay');
         if (overlay) overlay.style.display = 'none';
-        actualizarIndicador(conexionOk ? '☁️ Sincronizado' : '⚠️ Modo local (sin conexión)', conexionOk ? '#2ecc71' : '#e67e22');
+        const okTxt = usarOdoo ? '🟢 Sincronizado con Odoo' : '☁️ Sincronizado';
+        actualizarIndicador(conexionOk ? okTxt : '⚠️ Modo local (sin conexión)', conexionOk ? '#2ecc71' : '#e67e22');
         nav('page-dashboard');
     }
 
-    // Seguro: si por cualquier motivo la app no terminó de cargar en 10 segundos
+    // Seguro: si por cualquier motivo la app no terminó de cargar a tiempo
     // (mala señal, error inesperado), arranca igual mostrando lo que haya guardado
     // localmente en vez de quedarse trabada en la pantalla de "Conectando...".
     setTimeout(() => {
@@ -800,7 +892,7 @@
             } catch(e) { console.warn('Error en el arranque de emergencia:', e); }
             terminarCarga(false);
         }
-    }, 10000);
+    }, usarOdoo ? 25000 : 10000);
 
     function exportarTodoExcel() {
         try {

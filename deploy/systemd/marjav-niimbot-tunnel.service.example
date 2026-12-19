@@ -1,0 +1,14 @@
+[Unit]
+Description=MarJav enlace privado Odoo a Bluetooth de la PC
+Wants=marjav-niimbot-local.service
+After=marjav-niimbot-local.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/ssh -F /dev/null -i "@SSH_KEY@" -o BatchMode=yes -o ConnectTimeout=10 -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -p @SSH_PORT@ -N -R 127.0.0.1:8767:127.0.0.1:8765 @SSH_USER@@@PHONE_HOST@
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=default.target

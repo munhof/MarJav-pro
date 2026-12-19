@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_label_batch,Label jobs internal,model_marjav_label_batch,base.group_user,1,1,1,0
+access_label_line,Label lines internal,model_marjav_label_line,base.group_user,1,1,1,1
+access_barcode_import,Barcode imports admin,model_marjav_barcode_import,base.group_system,1,1,1,0
+access_barcode_line,Barcode mappings admin,model_marjav_barcode_import_line,base.group_system,1,1,1,0
+access_barcode_upload,Barcode upload admin,model_marjav_barcode_upload,base.group_system,1,1,1,1

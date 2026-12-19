@@ -4,7 +4,7 @@
 // guardada si no hay señal.
 // Los DATOS (productos, clientes, ventas, etc.) NO se cachean acá: viven en Firestore.
 
-const CACHE_NAME = 'marjavpro-v3';
+const CACHE_NAME = 'marjavpro-v4';
 const ARCHIVOS_CACHE = [
     './manifest.json',
     './icon-192.png',
@@ -30,10 +30,12 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-    // No interceptar llamadas a Firebase/Firestore ni a APIs externas: siempre van a la red.
+    // No interceptar llamadas a Firebase/Firestore, Odoo API/login ni APIs externas: siempre van a la red.
     if (event.request.url.includes('firestore.googleapis.com') ||
         event.request.url.includes('firebaseio.com') ||
-        event.request.url.includes('googleapis.com')) {
+        event.request.url.includes('googleapis.com') ||
+        event.request.url.includes('/marjav/api/') ||
+        event.request.url.includes('/web/')) {
         return;
     }
 

@@ -1,0 +1,18 @@
+# Estado local, entornos y secretos (las plantillas .example si se versionan)
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+!.env.example
+*.dump
+*.backup
+*.pem
+*.key
+id_ed25519
+id_rsa
+/private/
+/backups/
+/local-config/
+service-account*.json
+deploy/docker/odoo.conf

@@ -1,0 +1,71 @@
+<odoo>
+    <record id="batch_list" model="ir.ui.view">
+        <field name="name">marjav.label.batch.list</field><field name="model">marjav.label.batch</field>
+        <field name="arch" type="xml"><list delete="false"><field name="name"/><field name="create_date"/><field name="company_id"/><field name="label_count"/><field name="row_count"/><field name="state"/></list></field>
+    </record>
+    <record id="batch_form" model="ir.ui.view">
+        <field name="name">marjav.label.batch.form</field><field name="model">marjav.label.batch</field>
+        <field name="arch" type="xml">
+            <form delete="false">
+                <header>
+                    <button name="action_prepare" type="object" string="Preparar etiquetas" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_preview" type="object" string="Vista previa e imprimir" invisible="state == 'draft'"/>
+                    <button name="action_mark_unknown" type="object" string="Marcar resultado desconocido" invisible="state != 'sending'" confirm="Comprobá primero la impresora y el papel. Esto no reenvía etiquetas."/>
+                    <button name="action_reprint" type="object" string="Crear reimpresión" invisible="state not in ['sent','unknown']" confirm="Se creará otro trabajo con el mismo contenido. Comprobá el papel para evitar duplicados."/>
+                    <button name="action_edit_design" type="object" string="Copiar para editar diseño" invisible="state in ['draft','sending']"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group><field name="name"/><field name="company_id" readonly="state != 'draft'"/><field name="order_ids" widget="many2many_tags"/><field name="reprint_of_id"/><field name="printed_at"/></group>
+                    <group><field name="columns" readonly="state != 'draft'"/><field name="gap_mm" readonly="state != 'draft' or columns == '1'"/><field name="label_count"/><field name="row_count"/></group>
+                    <div class="alert alert-info" role="status">Rollo 50 × 20 mm. Dos etiquetas de 22 × 20 mm, separación central ajustable. En pedidos por peso o cantidades fraccionarias, indicá cuántas etiquetas necesitás: no se redondea el peso a etiquetas.</div>
+                    <div class="alert alert-warning" role="status" invisible="columns != '2'">EAN-13 en 22 mm utiliza módulos reducidos y queda por debajo del ancho mínimo GS1. Hacé una prueba física con el lector del destinatario. La opción de ancho completo da más espacio al código; no certifica la calidad de impresión.</div>
+                    <group string="Editor: logo y nombre → vencimiento → EAN-13">
+                        <group>
+                            <field name="logo_image" widget="image" readonly="state != 'draft'" options="{'size': [120, 100]}"/>
+                            <field name="expiry_date" readonly="state != 'draft'"/>
+                            <field name="product_font_mm" readonly="state != 'draft'"/>
+                            <field name="logo_width_mm" readonly="state != 'draft'"/>
+                            <field name="logo_height_mm" readonly="state != 'draft'"/>
+                            <field name="date_font_mm" readonly="state != 'draft'"/>
+                            <field name="barcode_height_mm" readonly="state != 'draft'"/>
+                            <field name="spacing_mm" readonly="state != 'draft'"/>
+                            <field name="show_barcode_text" readonly="state != 'draft'"/>
+                            <button name="action_save_design_defaults" type="object" string="Guardar diseño predeterminado" groups="base.group_system" invisible="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <div class="alert alert-info" role="status" colspan="2">Logo junto al nombre, vencimiento y EAN-13 agrupado. Ingresá un vencimiento real común o por línea; no se calcula automáticamente. La vista previa muestra guiones cuando falta la fecha y no permite preparar hasta completarla. Los trabajos ya preparados conservan su diseño anterior.</div>
+                            <field name="preview_html" widget="html" readonly="1" nolabel="1" colspan="2"/>
+                            <field name="design_error" readonly="1" nolabel="1" colspan="2" invisible="not design_error" class="text-danger"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" readonly="state != 'draft'">
+                        <list editable="bottom"><field name="company_id" column_invisible="True"/><field name="product_id" domain="[('type','!=','service'),('company_id','in',[False,company_id])]"/><field name="source_quantity"/><field name="quantity"/><field name="expiry_date"/><field name="barcode"/><field name="proposed_barcode"/></list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="batch_action" model="ir.actions.act_window"><field name="name">Etiquetas NIIMBOT</field><field name="res_model">marjav.label.batch</field><field name="view_mode">list,form</field></record>
+    <record id="product_templates_action" model="ir.actions.server">
+        <field name="name">Etiquetas NIIMBOT B1</field><field name="model_id" ref="product.model_product_template"/><field name="binding_model_id" ref="product.model_product_template"/><field name="binding_view_types">list,form</field><field name="state">code</field><field name="code">action = env['marjav.label.batch'].from_products(records).get_formview_action()</field>
+    </record>
+    <record id="product_variants_action" model="ir.actions.server">
+        <field name="name">Etiquetas NIIMBOT B1</field><field name="model_id" ref="product.model_product_product"/><field name="binding_model_id" ref="product.model_product_product"/><field name="binding_view_types">list,form</field><field name="state">code</field><field name="code">action = env['marjav.label.batch'].from_products(records).get_formview_action()</field>
+    </record>
+    <record id="orders_action" model="ir.actions.server">
+        <field name="name">Etiquetas NIIMBOT B1</field><field name="model_id" ref="sale.model_sale_order"/><field name="binding_model_id" ref="sale.model_sale_order"/><field name="binding_view_types">list,form</field><field name="state">code</field><field name="code">action = records.action_marjav_labels()</field>
+    </record>
+    <record id="sale_form" model="ir.ui.view"><field name="name">sale.order.marjav.labels</field><field name="model">sale.order</field><field name="inherit_id" ref="sale.view_order_form"/><field name="arch" type="xml"><xpath expr="//form/header" position="inside"><button name="action_marjav_labels" type="object" string="Etiquetas NIIMBOT" invisible="state == 'cancel'"/></xpath></field></record>
+    <record id="import_form" model="ir.ui.view">
+        <field name="name">marjav.barcode.import.form</field><field name="model">marjav.barcode.import</field>
+        <field name="arch" type="xml"><form create="false" delete="false"><header><button name="action_apply" type="object" string="Aplicar asociaciones preparadas" class="oe_highlight"/><field name="state"/></header><sheet><group><field name="name"/><field name="company_id" readonly="1"/><field name="source_sha256"/></group><field name="line_ids"><list editable="bottom" create="false" delete="false"><field name="company_id" column_invisible="True"/><field name="source_name"/><field name="barcode"/><field name="candidate_count"/><field name="candidate_ids" widget="many2many_tags" optional="hide"/><field name="product_id" readonly="applied" domain="[('company_id','in',[False,company_id])]"/><field name="applied"/><field name="note"/></list></field></sheet></form></field>
+    </record>
+    <record id="import_action" model="ir.actions.act_window"><field name="name">Asociaciones de códigos</field><field name="res_model">marjav.barcode.import</field><field name="view_mode">list,form</field></record>
+    <record id="upload_form" model="ir.ui.view"><field name="name">marjav.barcode.upload.form</field><field name="model">marjav.barcode.upload</field><field name="arch" type="xml"><form><group><field name="filename" invisible="1"/><field name="file_data" filename="filename"/></group><footer><button name="action_load" type="object" string="Revisar asociaciones" class="oe_highlight"/><button special="cancel" string="Cancelar"/></footer></form></field></record>
+    <record id="upload_action" model="ir.actions.act_window"><field name="name">Importar Excel de códigos</field><field name="res_model">marjav.barcode.upload</field><field name="view_mode">form</field><field name="target">new</field></record>
+    <menuitem id="root_menu" name="Etiquetas NIIMBOT" sequence="16" groups="base.group_user"/>
+    <menuitem id="jobs_menu" name="Trabajos de etiquetas" parent="root_menu" action="batch_action"/>
+    <menuitem id="import_menu" name="Asociaciones de códigos" parent="root_menu" action="import_action" groups="base.group_system"/>
+    <menuitem id="upload_menu" name="Importar Excel" parent="root_menu" action="upload_action" groups="base.group_system"/>
+</odoo>
