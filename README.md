@@ -97,6 +97,7 @@ La guía paso a paso de sincronización y autorecuperación está en [docs/odoo/
 
 ## Documentación adicional
 
+- [Diagrama de arquitectura](docs/architecture.md)
 - [Índice de documentación Odoo](docs/odoo/README.md)
 - [Sincronización PWA y autorecuperación del LG Q7+](docs/odoo/pwa-sync-and-recovery.md)
 - [Instalación en LG Q7+ / Termux / PRoot](docs/odoo/installation.md)
